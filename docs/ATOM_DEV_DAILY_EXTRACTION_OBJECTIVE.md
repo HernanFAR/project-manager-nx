@@ -16,6 +16,23 @@ La capacidad se orienta a la continuidad de Atom-Dev a largo plazo; no correspon
 - La aplicación web está publicada en Internet en `https://jira.atomdev.cl/`. Su accesibilidad pública no autoriza a exponer datos ni endpoints de extracción sin controles de acceso apropiados.
 - La protección debe definirse antes de habilitar cualquier consulta sobre datos operacionales.
 
+## Orientación de realización acordada
+
+La primera realización será un **servidor MCP integrado en Project Manager NX**, dentro del proceso del BFF NestJS existente, sin desplegar inicialmente un servicio MCP independiente.
+
+- MCP será una superficie de acceso a capacidades del sistema existente, no un reemplazo de la API HTTP ni un nuevo dueño de las reglas de negocio.
+- Se prioriza tener pronto una integración utilizable por consumidores autorizados, inicialmente de lectura.
+- El transporte remoto candidato es MCP Streamable HTTP, reutilizando infraestructura de publicación y autorización de manera segura.
+- Las herramientas MCP no deben eludir la verificación de permisos por usuario, workspace o proyecto.
+- La implementación concreta de autenticación, cuota, contratos y herramientas sigue pendiente de diseño y prueba; la elección de MCP **no** implica exponer todos los datos o acciones.
+- El acoplamiento en el BFF es una decisión pragmática vigente, revisable si aparecen otros servicios consumidores o productores.
+
+## Evolución hacia Alive ERP
+
+Alive ERP podría asumir en el futuro capacidades, procesos e información actualmente presentes en Project Manager NX. Esa posibilidad no exige anticipar una migración ni mantener dos sistemas equivalentes desde ahora.
+
+La interfaz MCP no constituye por sí sola el modelo de dominio ni el contrato de migración de datos. Cuando exista evidencia de necesidades de coexistencia, traspaso o sustitución, se diseñará esa evolución explícitamente.
+
 ## Decisiones deliberadamente abiertas
 
 Todavía **no** se determina:
