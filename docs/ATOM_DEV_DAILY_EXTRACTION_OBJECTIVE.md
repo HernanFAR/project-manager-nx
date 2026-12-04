@@ -33,6 +33,23 @@ Alive ERP podría asumir en el futuro capacidades, procesos e información actua
 
 La interfaz MCP no constituye por sí sola el modelo de dominio ni el contrato de migración de datos. Cuando exista evidencia de necesidades de coexistencia, traspaso o sustitución, se diseñará esa evolución explícitamente.
 
+## Instrucción de desarrollo para la siguiente realización
+
+Cuando se retome esta iniciativa, proceder sobre este repositorio y su BFF NestJS, con el siguiente criterio:
+
+1. Examinar la implementación actual y sus políticas de acceso antes de modificarla.
+2. Incorporar el servidor MCP **dentro del propio Project Manager NX**, sin crear por ahora una aplicación ni despliegue MCP separado.
+3. Reutilizar las capacidades existentes de lectura y las comprobaciones de autorización del sistema; no duplicar reglas de negocio ni acceder directamente a la base de datos desde las herramientas MCP.
+4. Construir la integración por incrementos verificables, priorizando que un cliente MCP remoto y autorizado pueda realizar una consulta real mediante una herramienta de lectura.
+5. No exponer datos operacionales antes de contar con autenticación, autorización y pruebas de aislamiento entre proyectos y usuarios. Proteger el acceso público con controles de abuso y presupuestos de consulta apropiados.
+6. Conservar las API y los flujos actuales de la aplicación web. Documentar los contratos concretos cuando existan necesidades comprobadas.
+7. Validar el protocolo, el acceso autorizado, los errores de acceso, el comportamiento ante exceso de solicitudes y la compatibilidad con el despliegue vigente.
+8. Mantener la posibilidad de extraer esta interfaz en el futuro, pero no introducir esa separación hasta que exista presión real de otros servicios.
+
+**Criterio inicial de aceptación:** un cliente MCP compatible puede conectarse a un Project Manager NX desplegado, autenticarse y consultar información a la que su identidad tiene derecho, sin poder consultar información ajena ni modificarla.
+
+La decisión sobre qué información concreta se expone sigue abierta; el criterio anterior no autoriza exponer datos indiscriminadamente.
+
 ## Decisiones deliberadamente abiertas
 
 Todavía **no** se determina:
@@ -52,9 +69,11 @@ Todavía **no** se determina:
 - No introducir por anticipado una estructura de datos que condicione el análisis posterior.
 - No implementar todavía exportaciones, credenciales, programadores ni rutas de consulta sin diseñar sus garantías.
 
-## Verificación pendiente de despliegue
+## Evidencia de despliegue y limitaciones de conectividad
 
-El 4 de diciembre de 2026 se intentó una consulta HTTP a `https://jira.atomdev.cl/`, pero el entorno de ejecución no pudo resolver el DNS; tampoco resolvió `github.com`. Por tanto, **no se pudo verificar la respuesta del despliegue desde ese entorno**. Esto no demuestra un fallo del sitio.
+El 4 de diciembre de 2026, Hernán comprobó desde su equipo Windows que `https://jira.atomdev.cl/` responde `HTTP/1.1 200 OK` mediante `curl --resolve jira.atomdev.cl:443:104.21.10.2`. La respuesta incluyó encabezados de Cloudflare, Caddy y Next.js. Esta comprobación acredita la página principal, no los endpoints internos ni la autenticación.
+
+En un entorno de ejecución distinto las consultas directas fallaron por conectividad. No se debe interpretar ese fallo como una caída confirmada del sitio; sigue pendiente verificar el acceso remoto desde el cliente MCP efectivo.
 
 ## Criterio para continuar
 
