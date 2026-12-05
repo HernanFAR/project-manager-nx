@@ -8,6 +8,32 @@ Incorporar al sistema oficial de gestión de proyectos de Atom-Dev una capacidad
 
 La capacidad se orienta a la continuidad de Atom-Dev a largo plazo; no corresponde exclusivamente a un cliente, proyecto ni consumidor particular.
 
+## Propósito de la integración en el trabajo de desarrollo
+
+El interés principal no es descargar tickets ni generar resúmenes aislados. Es hacer posible un **pipeline de comprensión y preparación progresiva del desarrollo** que consuma información original de Project Manager NX, la organice y la procese mediante skills y otros procedimientos reutilizables.
+
+Caso inicial de validación: comprender **el sprint vigente de Serviu** de manera conjunta, con profundidad selectiva por historia y consideración de tickets relacionados fuera del sprint. El análisis debe poder reunir los requisitos, los comentarios y aclaraciones de personas, las relaciones entre historias, las realizaciones existentes y las fuentes normativas pertinentes (por ejemplo, decretos y resoluciones aplicables al Serviu). El trabajo anterior sobre SP2-72 constituye un antecedente metodológico para ampliar a escala de sprint; **no** se asume que el MCP de Project Manager NX consulte o interprete por sí mismo la normativa.
+
+Se persiguen dos horizontes:
+
+- **Operativo:** preparar y realizar las historias del sprint actual con mayor comprensión, organización y capacidad de verificación.
+- **Evolutivo:** examinar tickets relacionados, incluidos los futuros, para anticipar dependencias y posibles tensiones sin asumir compromisos prematuros de implementación.
+
+## Pipeline consumidor previsto (orientación, no alcance del MCP)
+
+1. **Adquisición:** recuperar evidencia original mediante MCP conservando identificadores, origen, tiempos, versiones o referencias disponibles.
+2. **Organización:** clasificar historias, conversaciones y relaciones; detectar conceptos compartidos, dependencias, contradicciones y preguntas abiertas.
+3. **Procesamiento:** aplicar de manera selectiva skills de exploración, investigación, documentación y profundización, incluidas capacidades de VSlices Docs Standard y Semantic Pressure cuando correspondan.
+4. **Conocimiento reconstruible:** preservar fuentes, interpretaciones, decisiones, restricciones, evidencia y asuntos no resueltos, distinguiendo sus autoridades.
+5. **Planificación y realización:** contrastar con el código y las pruebas existentes, ordenar el sprint y fundamentar alternativas de desarrollo.
+6. **Revisión incremental:** ante cambios en tickets o comentarios, identificar conocimiento potencialmente afectado y reprocesar lo necesario sin exigir reconstrucciones completas por defecto.
+
+Estas etapas describen una orientación para los consumidores; no significan que Project Manager NX deba implementar orquestación de skills, investigación jurídica, almacenamiento de conocimiento derivado ni planificación de desarrollo.
+
+### Procedencia y límites de autoridad
+
+Un comentario no es automáticamente un criterio de aceptación; un ticket no sustituye una norma jurídica; una interpretación generada no constituye una decisión aprobada; y un documento derivado no reemplaza las fuentes que lo sustentan. Preservar vínculos a evidencia original y distinguir lo solicitado, expresado, normativo, interpretado, decidido y realizado.
+
 ## Condiciones iniciales
 
 - La extracción ocurre cuando la solicita un consumidor autorizado; **no** existe una frecuencia fija ni un proceso diario obligatorio.
@@ -21,7 +47,7 @@ La capacidad se orienta a la continuidad de Atom-Dev a largo plazo; no correspon
 La primera realización será un **servidor MCP integrado en Project Manager NX**, dentro del proceso del BFF NestJS existente, sin desplegar inicialmente un servicio MCP independiente.
 
 - MCP será una superficie de acceso a capacidades del sistema existente, no un reemplazo de la API HTTP ni un nuevo dueño de las reglas de negocio.
-- Se prioriza tener pronto una integración utilizable por consumidores autorizados, inicialmente de lectura.
+- Se prioriza tener pronto una integración utilizable por consumidores autorizados, inicialmente de lectura. Su primer uso significativo es reconstruir el contexto de un sprint, no limitarse a recuperar un ticket aislado.
 - El transporte remoto candidato es MCP Streamable HTTP, reutilizando infraestructura de publicación y autorización de manera segura.
 - Las herramientas MCP no deben eludir la verificación de permisos por usuario, workspace o proyecto.
 - La implementación concreta de autenticación, cuota, contratos y herramientas sigue pendiente de diseño y prueba; la elección de MCP **no** implica exponer todos los datos o acciones.
@@ -46,7 +72,9 @@ Cuando se retome esta iniciativa, proceder sobre este repositorio y su BFF NestJ
 7. Validar el protocolo, el acceso autorizado, los errores de acceso, el comportamiento ante exceso de solicitudes y la compatibilidad con el despliegue vigente.
 8. Mantener la posibilidad de extraer esta interfaz en el futuro, pero no introducir esa separación hasta que exista presión real de otros servicios.
 
-**Criterio inicial de aceptación:** un cliente MCP compatible puede conectarse a un Project Manager NX desplegado, autenticarse y consultar información a la que su identidad tiene derecho, sin poder consultar información ajena ni modificarla.
+**Criterio técnico inicial de aceptación:** un cliente MCP compatible puede conectarse a un Project Manager NX desplegado, autenticarse y consultar información a la que su identidad tiene derecho, sin poder consultar información ajena ni modificarla.
+
+**Criterio de utilidad posterior:** a partir de las capacidades de lectura disponibles, un consumidor puede reconstruir el contexto de un sprint autorizado, incluyendo las historias y las conversaciones y relaciones necesarias para investigarlas, sin copias manuales. La cobertura exacta se determinará examinando la estructura real de los datos y las necesidades de análisis.
 
 La decisión sobre qué información concreta se expone sigue abierta; el criterio anterior no autoriza exponer datos indiscriminadamente.
 
@@ -60,7 +88,8 @@ Todavía **no** se determina:
 - cómo se autenticarán y autorizarán los consumidores;
 - los límites específicos ni las unidades de cuota;
 - si la extracción será completa, incremental u otra modalidad;
-- si existirá un consumidor que programe consultas o almacene resultados.
+- si existirá un consumidor que programe consultas o almacene resultados;
+- qué mecanismos de detección de cambios y recuperación de evidencia requerirá el pipeline posterior.
 
 ## Restricciones de continuidad
 
@@ -77,6 +106,6 @@ En un entorno de ejecución distinto las consultas directas fallaron por conecti
 
 ## Criterio para continuar
 
-Determinar la información necesaria y su demanda esperada, caracterizar sus costos, definir contrato y autorización, establecer cuotas apropiadas, e implementar y verificar la extracción contra un entorno autorizado.
+Examinar qué capacidades de lectura del BFF permiten reconstruir un sprint y sus relaciones y comentarios, determinar información y demanda real, caracterizar costos, definir contrato y autorización, establecer cuotas apropiadas e implementar y verificar el servidor MCP contra un entorno autorizado. La implementación del pipeline consumidor queda fuera del alcance inmediato de este PR.
 
 **Esta etapa documenta una intención; no constituye un endpoint funcional.**
