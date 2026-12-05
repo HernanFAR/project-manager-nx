@@ -53,6 +53,52 @@ La primera realización será un **servidor MCP integrado en Project Manager NX*
 - La implementación concreta de autenticación, cuota, contratos y herramientas sigue pendiente de diseño y prueba; la elección de MCP **no** implica exponer todos los datos o acciones.
 - El acoplamiento en el BFF es una decisión pragmática vigente, revisable si aparecen otros servicios consumidores o productores.
 
+## Diseño de autenticación OAuth/MCP — decisión previa a implementación (5 de diciembre de 2026)
+
+### Objetivo de mínima invasión
+
+La primera conexión MCP será **privada, para un único consumidor humano**: la cuenta existente de Jira `h.f.alvarez.rubio@gmail.com`. El correo sirve para identificar qué cuenta configurar, **no** para autorizar solicitudes por comparación con un valor proporcionado por el cliente. Se obtendrá su `userId` interno verificado y se configurará una habilitación MCP explícita para dicho identificador.
+
+Se mantendrán el login web, los JWT actuales, las entidades de usuario y los servicios de autorización de proyectos, con su comportamiento vigente. La implementación MCP estará aislada en el BFF NestJS y será exclusivamente de lectura. No se creará por ahora una segunda identidad de usuario ni un servicio MCP desplegado por separado.
+
+### Alternativa técnica seleccionada para validar
+
+Usar **`oidc-provider` como candidato principal** de servidor OAuth/OIDC montado en el proceso HTTP existente de NestJS/Express, sin programar manualmente el protocolo. La adopción definitiva se condiciona a una prueba real de interoperabilidad con ChatGPT/MCP (descubrimiento, Authorization Code + PKCE S256, identificación o registro de clientes compatible y protección de recurso/audiencia). Si falla alguno de esos puntos, reconsiderar el componente antes de acoplarlo al sistema.
+
+La autorización interactiva debe aprovechar `AuthService.validateUser()` y el usuario de User API. Puede requerir un formulario y una sesión **propios del flujo OAuth**, independientes de la interfaz Jira. No se presupone SSO ni disponibilidad de las credenciales de la sesión web en una cookie del BFF.
+
+**Flujo esperado:** ChatGPT descubre los metadatos del recurso y proveedor → inicia autorización OAuth → el usuario inicia sesión en Jira y consiente el acceso MCP → el proveedor emite un token restringido al recurso MCP → el guard MCP valida token y autorización → las herramientas llaman a servicios del BFF con la identidad interna verificada.
+
+### Identidad, permisos y aislamiento
+
+- El sujeto OAuth debe vincularse inequívocamente con el `userId` de Jira. Reconstruir `AuthenticatedUser` desde identidad y roles verificables; no confiar en un `email` o `roles` suministrados por el consumidor.
+- Reutilizar `ProjectAccessService` y `WorkspaceAccessService` para los permisos ordinarios, **sumando** una política MCP de consumidor habilitado, proyectos permitidos y solo lectura. No conceder acceso global por el mero hecho de tener rol administrativo en Jira.
+- Tokens OAuth MCP y JWT web deben tener validadores, audiencias, alcances y secretos diferenciados; un JWT de Jira no autoriza MCP y un token MCP no autoriza endpoints web/administrativos de Jira.
+- Solo exponer herramientas de lectura. Validar permisos en cada consulta y no inferir privilegios de una sesión anterior.
+- Exigir PKCE, redirecciones registradas o verificadas estrictamente, expiración, revocación, sesiones seguras y protección de intentos, con controles de cuota de acceso a MCP.
+- Persistir de forma segura la información necesaria para la operación del proveedor OAuth (por ejemplo, códigos de autorización, concesiones y tokens si la configuración lo exige), **sin duplicar las tablas de usuarios**. Evaluar un adaptador PostgreSQL duradero. No utilizar almacenamiento volátil como realización productiva.
+- No publicar con secretos JWT de desarrollo como valores predeterminados en producción.
+
+### Superficie de cambios preferida
+
+- Añadir un módulo cohesivo en `apps/bff-api/src/app/mcp/`, incluyendo autenticación OAuth, validación de tokens y herramientas MCP.
+- Tocar únicamente los puntos de montaje indispensables de `apps/bff-api/src/main.ts` y `apps/bff-api/src/app/app.module.ts` y, cuando se verifique necesario, la configuración de publicación Caddy.
+- Reutilizar `AuthService`, `UserApiClient` y `ProjectAccessService` mediante interfaces existentes o adaptadores pequeños.
+- Evitar inicialmente cambios de comportamiento en `AuthController`, `JwtStrategy`, login web, entidades de User API y reglas de autorización existentes.
+- Las rutas candidatas son `/mcp`, `/oauth/authorize`, `/oauth/token` y metadatos `/.well-known/...`; su disposición exacta depende de la implementación compatible y el enrutamiento de Cloudflare/Caddy.
+
+### Pruebas antes de implementar herramientas de tickets
+
+Un experimento aislado deberá demostrar: compatibilidad del descubrimiento y flujo OAuth con un cliente MCP real; resolución al `userId` existente; rechazo de clientes o identidades no autorizados; rechazo cruzado de JWT web/tokens MCP; revocación y expiración; reinicio con estado persistente; y ausencia de regresiones en el login web.
+
+Después, una prueba E2E de lectura bajo permisos existentes utilizará SP2-72; posteriormente se extenderá al sprint activo de Serviu Metropolitano. GitHub Actions será la vía principal de pruebas automatizadas; una conexión privada desde ChatGPT en un despliegue controlado será una prueba de aceptación independiente.
+
+### Límites y asuntos aún abiertos
+
+No se aprueba todavía la implementación concreta del proveedor, su adaptador de persistencia, registro de clientes (CIMD/DCR u otra opción interoperable), política numérica de cuotas, modelo de consentimiento, ni el contrato de las herramientas. Todo ello debe validarse con pruebas y evidencias actuales antes de habilitar acceso real.
+
+La estructura del ticket SP2-72 copiado como JSON es una **referencia inicial**, no la especificación definitiva de extracción. Se contrastará próximamente con el HTML real de la vista, sus consultas y las entidades de BD antes de diseñar las herramientas.
+
 ## Evolución hacia Alive ERP
 
 Alive ERP podría asumir en el futuro capacidades, procesos e información actualmente presentes en Project Manager NX. Esa posibilidad no exige anticipar una migración ni mantener dos sistemas equivalentes desde ahora.
@@ -85,7 +131,7 @@ Todavía **no** se determina:
 - qué información debe extraerse;
 - el esquema, formato, granularidad o paginación de la respuesta;
 - la ruta, método HTTP o contrato del endpoint;
-- cómo se autenticarán y autorizarán los consumidores;
+- los detalles de implementación y despliegue de OAuth, registro de clientes, persistencia y consentimiento, dentro de la orientación acordada;
 - los límites específicos ni las unidades de cuota;
 - si la extracción será completa, incremental u otra modalidad;
 - si existirá un consumidor que programe consultas o almacene resultados;
@@ -106,6 +152,6 @@ En un entorno de ejecución distinto las consultas directas fallaron por conecti
 
 ## Criterio para continuar
 
-Examinar qué capacidades de lectura del BFF permiten reconstruir un sprint y sus relaciones y comentarios, determinar información y demanda real, caracterizar costos, definir contrato y autorización, establecer cuotas apropiadas e implementar y verificar el servidor MCP contra un entorno autorizado. La implementación del pipeline consumidor queda fuera del alcance inmediato de este PR.
+Examinar qué capacidades de lectura del BFF permiten reconstruir un sprint y sus relaciones y comentarios, contrastar con el HTML de una vista real, determinar información y demanda real, validar la alternativa OAuth y su aislamiento, caracterizar costos, definir contrato y establecer cuotas apropiadas e implementar y verificar el servidor MCP contra un entorno autorizado. La implementación del pipeline consumidor queda fuera del alcance inmediato de este PR.
 
 **Esta etapa documenta una intención; no constituye un endpoint funcional.**
